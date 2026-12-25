@@ -11,11 +11,8 @@ Note that these 2 both depend on each other, and one cannot run without the othe
 
 Run `./ee2` from the checkout. It builds missing outputs on first use and
 then starts Electron directly. No packaging step or development server is
-required. To run `ee2` from any directory, link it into a directory on your PATH.
-
-```sh
-ln -s "$PWD/ee2" ~/.local/bin/ee2
-```
+required. From another directory, invoke the launcher's full path inside
+the checkout.
 
 After editing source, rebuild the changed part with `npm --prefix main run build`
 or `npm --prefix renderer run build`. The launcher passes arguments such as
