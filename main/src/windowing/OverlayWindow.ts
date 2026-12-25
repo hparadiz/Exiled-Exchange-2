@@ -6,6 +6,7 @@ import {
 } from "electron-overlay-window";
 import type { ServerEvents } from "../server";
 import type { Logger } from "../RemoteLogger";
+import { staticDir } from "../static-dir";
 import { isWayland } from "./wayland";
 import type { GameWindow } from "./GameWindow";
 
@@ -46,7 +47,7 @@ export class OverlayWindow {
       ? screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).bounds
       : undefined;
     this.window = new BrowserWindow({
-      icon: path.join(__dirname, process.env.STATIC!, "icon.png"),
+      icon: path.join(staticDir, "icon.png"),
       ...(waylandBounds
         ? {
             ...waylandBounds,

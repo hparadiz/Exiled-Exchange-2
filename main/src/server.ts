@@ -10,6 +10,7 @@ import { ConfigStore } from "./host-files/ConfigStore";
 import { addFileUploadRoutes } from "./host-files/file-uploads";
 import type { AppUpdater } from "./AppUpdater";
 import type { Logger } from "./RemoteLogger";
+import { staticDir } from "./static-dir";
 
 export const server = createServer();
 const websocketServer = new WebSocketServer({ noServer: true });
@@ -42,7 +43,7 @@ if (!process.env.VITE_DEV_SERVER_URL) {
         break;
     }
 
-    fs.createReadStream(path.join(__dirname, filePath)).pipe(res);
+    fs.createReadStream(path.join(staticDir, filePath)).pipe(res);
   });
 }
 

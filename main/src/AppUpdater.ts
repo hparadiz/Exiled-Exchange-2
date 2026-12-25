@@ -1,3 +1,4 @@
+import { app } from "electron";
 import { autoUpdater } from "electron-updater";
 import type { ServerEvents } from "./server";
 import type { UpdateInfo } from "../../ipc/types";
@@ -74,6 +75,7 @@ export class AppUpdater {
   }
 
   private check = async () => {
+    if (!app.isPackaged) return;
     try {
       await autoUpdater.checkForUpdates();
     } catch {

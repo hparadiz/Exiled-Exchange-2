@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+# Resolve the checkout even when invoked through ~/.local/bin/ee2.
+cd "$(dirname "$(readlink -f -- "$0")")"
+
+if [ ! -f renderer/dist/index.html ]; then
+    [ -d renderer/node_modules ] || npm --prefix renderer ci --no-audit --no-fund
+    npm --prefix renderer run build
+fi
+
+if [ ! -d main/node_modules ]; then
+    npm --prefix main ci --no-audit --no-fund
+fi
+if [ ! -f main/dist/main.js ] || [ ! -f main/dist/vision.js ]; then
+    npm --prefix main run build
+fi
+
+# PoE runs through XWayland. Keep the session environment for evdev hotkeys.
+exec ./main/node_modules/electron/dist/electron --ozone-platform=x11 ./main "$@"

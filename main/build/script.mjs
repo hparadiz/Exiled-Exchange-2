@@ -39,7 +39,6 @@ const mainContext = await esbuild.context({
   external: ['electron', 'uiohook-napi', 'electron-overlay-window', 'linux-evdev-wayland-helper'],
   outfile: 'dist/main.js',
   define: {
-    'process.env.STATIC': (isDev) ? '"../build/icons"' : '"."',
     'process.env.VITE_DEV_SERVER_URL': (isDev) ? '"http://localhost:5173"' : 'null'
   },
   plugins: (isDev) ? [{

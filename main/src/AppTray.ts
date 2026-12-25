@@ -2,6 +2,7 @@ import { isWayland } from "./windowing/wayland";
 import path from "path";
 import { app, Tray, Menu, shell, nativeImage, dialog } from "electron";
 import type { ServerEvents } from "./server";
+import { staticDir } from "./static-dir";
 
 export class AppTray {
   public overlayKey = "Shift + Space";
@@ -13,8 +14,7 @@ export class AppTray {
   constructor(server: ServerEvents) {
     let trayImage = nativeImage.createFromPath(
       path.join(
-        __dirname,
-        process.env.STATIC!,
+        staticDir,
         process.platform === "win32" ? "icon.ico" : "icon.png",
       ),
     );
