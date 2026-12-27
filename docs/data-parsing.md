@@ -1,6 +1,10 @@
 # Data Parsing — Analysis, Root Causes, and What Was Fixed
 
-The first sections document the old price reader and why we replaced it.
+The examples below describe the original failure reports. Upstream has
+since normalized line endings and switched the conversion cache to string
+keys. The remaining issues involve field order in the price response and
+the need to keep separate binary indexes in sync with the data.
+
 The current reader in `renderer/src/web/background/Prices.ts` parses the
 overview once, builds a map and publishes the completed index. Its keys
 encode the namespace, name and variant as a JSON tuple. The conversion
@@ -216,7 +220,7 @@ silently breaks whenever poe.ninja changes their serialization order.
 
 ---
 
-## The broken cache
+## Original cache bug (fixed upstream)
 
 ```typescript
 let priceCache = new Map<
@@ -237,7 +241,7 @@ string search every time.
 
 ---
 
-## Summary of bugs
+## Summary of the original bugs
 
 | Location | Bug | Effect |
 |----------|-----|--------|
@@ -252,7 +256,7 @@ string search every time.
 
 ---
 
-## Replacement plan
+## Original replacement plan
 
 The blob is valid JSON. Parse it once, build indexes, do O(1) lookups.
 
@@ -371,33 +375,31 @@ would only help if the blob were too large to hold in memory, which it isn't.
 
 1. A `.ndjson` file (newline-delimited JSON, one record per line)
 2. Two `.index.bin` files — binary `Uint32Array` tables mapping FNV1a-32 hashes
-   to **byte offsets** into the `.ndjson` text
+   to **string offsets** into the `.ndjson` text
 
 Lookups worked by:
 1. Computing `fnv1a(key, {size: 32})` → hash
 2. Binary-searching the index for that hash → row
-3. Reading `index[row * 2 + 1]` → byte offset
+3. Reading `index[row * 2 + 1]` → string offset
 4. Slicing the raw NDJSON string from that offset to the next `\n`
 5. Calling `JSON.parse` on the slice
 
 ### Why it was broken
 
-**CRLF line endings.** The `.ndjson` files are stored with Windows line endings
-(`\r\n`). The binary index files were built against LF-only versions of those
-files. Byte offsets stored in the index are therefore wrong by `(N − 1)` bytes
-for the Nth line: the stored offset lands inside the content of the previous
-line rather than at the start of the target line.
+**Mismatched line endings.** When an index is built from an LF copy and
+the renderer receives CRLF, every preceding line adds one extra character.
+The stored offset for line N is then `N − 1` characters too early. CRLF
+itself works when the generator and the renderer read identical text.
 
-For a lookup that resolved to line N=6, the stored offset was 5 bytes before
-the actual line 6 start. That position fell on the `f` of `false}` (a common
-JSON boolean value at the end of the previous line). `JSON.parse("false}...")` →
-`SyntaxError: Unexpected non-whitespace character after JSON at position 5`.
-This surfaced as `[Renderer:3] Uncaught (in promise) SyntaxError` during
-`init()`, which has no try/catch.
+For example, if the preceding record ends in `false}\r\n`, an offset eight
+characters too early points to the `f`. Parsing the resulting `false}`
+produces `SyntaxError: Unexpected non-whitespace character after JSON at
+position 5`. The parser consumes the five characters of `false` and then
+encounters the unexpected closing brace.
 
 Secondary issues with the old approach regardless of CRLF:
-- FNV1a-32 has a non-trivial collision rate over ~4000+ entries; collisions
-  silently returned the wrong record
+- A hash collision could return the wrong record because the reader did
+  not compare the original keys.
 - `ndjsonFindLines` did O(n) string search on the raw text for every iterator
   call, and used the same fragile `start`/`end`/`slice` pattern
 - `itemNamesFromLines` built a concatenated string to iterate names, using
